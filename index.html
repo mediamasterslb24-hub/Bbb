@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Aid Map Lebanon</title>
+
+<link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+
+<style>
+body { margin: 0; }
+#map { height: 100vh; }
+
+.form {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: white;
+  padding: 10px;
+  border-radius: 10px;
+  width: 250px;
+}
+
+input, button {
+  width: 100%;
+  margin-top: 5px;
+  padding: 8px;
+}
+
+button {
+  background: red;
+  color: white;
+  border: none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="map"></div>
+
+<div class="form">
+  <h3>طلب مساعدة</h3>
+  <input id="text" placeholder="شو ناقص؟">
+  <input id="people" placeholder="عدد الأشخاص">
+  <button onclick="send()">إرسال</button>
+</div>
+
+<script>
+mapboxgl.accessToken = 'PUT_YOUR_TOKEN_HERE';
+
+// خريطة لبنان
+const map = new mapboxgl.Map({
+  container: 'map',
+  style: 'mapbox://styles/mapbox/dark-v10',
+  center: [35.5, 33.9],
+  zoom: 7
+});
+
+// AI بسيط
+function analyze(text) {
+  text = text.toLowerCase();
+
+  let category = "Other";
+  let urgency = "Low";
+
+  if (text.includes("مي") || text.includes("water")) category = "Water";
+  if (text.includes("أكل") || text.includes("food") || text.includes("خبز")) category = "Food";
+  if (text.includes("دواء") || text.includes("medicine")) category = "Medical";
+
+  if (text.includes("ما في") || text.includes("urgent") || text.includes("ضروري")) urgency = "High";
+  else if (text.includes("قليل")) urgency = "Medium";
+
+  return { category, urgency };
+}
+
+function send() {
+  const text = document.getElementById("text").value;
+  const people = document.getElementById("people").value;
+
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lng = pos.coords.longitude;
+    const lat = pos.coords.latitude;
+
+    const ai = analyze(text);
+
+    const popup = `
+      <b>${ai.category}</b><br>
+      ${people} أشخاص<br>
+      ${ai.urgency}
+    `;
+
+    new mapboxgl.Marker({ color: ai.urgency === "High" ? "red" : "orange" })
+      .setLngLat([lng, lat])
+      .setPopup(new mapboxgl.Popup().setHTML(popup))
+      .addTo(map);
+  });
+}
+</script>
+
+</body>
+</html>
